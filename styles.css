@@ -1,0 +1,510 @@
+:root {
+  --bg: #0b0f14;
+  --bg-panel: #10161d;
+  --border: #1d2833;
+  --text: #c9d4de;
+  --text-dim: #8a98a6;      /* bumped from #6b7a89: 4.1:1 → 6.2:1 contrast on the panel (WCAG AA for small text) */
+  --accent: #37d4c8;        /* terminal cyan */
+  --accent-dim: rgba(55, 212, 200, 0.12);
+  --green: #4ade80;
+  --amber: #fbbf24;
+  --red: #ef4444;
+  --mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* real section headings for screen readers; the `$ command` labels stay decorative */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  font-family: var(--mono);
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--text);
+  background-color: var(--bg);
+  /* faint dot-grid, barely there */
+  background-image: radial-gradient(circle, #16202b 1px, transparent 1px);
+  background-size: 28px 28px;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  padding: 4rem 1.25rem 2rem;
+}
+
+/* ambient cyan glow behind the window */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(55% 45% at 50% -8%, rgba(55, 212, 200, 0.09), transparent 70%),
+    radial-gradient(60% 45% at 50% 118%, rgba(55, 212, 200, 0.05), transparent 70%);
+}
+
+/* very faint CRT scanlines over everything */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.014) 0 1px, transparent 1px 3px);
+}
+
+/* one continuous terminal window */
+.page {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 640px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 24px 70px rgba(0, 0, 0, 0.55);
+}
+
+/* ---------- terminal window chrome ---------- */
+
+.terminal-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.9rem;
+  background: linear-gradient(180deg, #141d27, var(--bg-panel));
+  border-bottom: 1px solid var(--border);
+}
+
+.dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+}
+
+.dot--red    { background: var(--red); }
+.dot--yellow { background: var(--amber); }
+.dot--green  { background: var(--green); }
+
+.terminal-title {
+  margin-left: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  letter-spacing: 0.04em;
+}
+
+/* ---------- session body ---------- */
+
+.terminal-body {
+  padding: 1.6rem 1.9rem 1.4rem;
+}
+
+/* thin dashed rules separate commands, like consecutive output lines */
+.links,
+.nowplaying,
+.certs,
+.footer {
+  margin-top: 1.8rem;
+  padding-top: 1.25rem;
+  border-top: 1px dashed var(--border);
+}
+
+/* ---------- command prompts ---------- */
+
+.prompt,
+.cmd {
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--text-dim);
+  margin-bottom: 1.1rem;
+}
+
+.prompt__user { color: var(--accent); }
+.prompt__sep  { color: var(--text-dim); margin: 0 0.35rem; }
+
+/* ---------- hero ---------- */
+
+.name {
+  font-size: clamp(2rem, 6vw, 2.75rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #eef4f9;
+  opacity: 0;
+  animation: reveal 0.6s ease 1.0s forwards;
+}
+
+.name::after {
+  content: "_";
+  color: var(--accent);
+}
+
+/* once `whoami` is typed, the cursor "moves to the next line" — the name */
+.hero-typed .prompt .cursor {
+  animation: none;
+  opacity: 0;
+}
+
+.hero-typed .name::after {
+  animation: blink 1.1s steps(1) infinite;
+}
+
+.role {
+  margin-top: 0.5rem;
+  font-size: 1.05rem;
+  color: var(--text);
+  opacity: 0;
+  animation: reveal 0.6s ease 1.35s forwards;
+}
+
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.role__at {
+  color: var(--text-dim);
+}
+
+.role a {
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(55, 212, 200, 0.35);
+  transition: border-color 0.15s ease;
+}
+
+.role a:hover,
+.role a:focus-visible {
+  border-bottom-color: var(--accent);
+  outline: none;
+}
+
+/* ---------- links ---------- */
+
+.links__list {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.6rem;
+}
+
+.links__list a {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.65rem 0.9rem;
+  background: rgba(13, 18, 24, 0.55);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  text-decoration: none;
+  font-size: 0.85rem;
+  transition: border-color 0.15s ease, background 0.15s ease,
+              transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.links__list a:hover,
+.links__list a:focus-visible {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.link__cmd {
+  color: var(--accent);
+}
+
+.link__arg {
+  color: var(--text-dim);
+}
+
+.links__list a:hover .link__arg,
+.links__list a:focus-visible .link__arg {
+  color: var(--text);
+}
+
+/* ---------- now playing ---------- */
+
+.nowplaying__body {
+  min-height: 3.5rem;
+}
+
+.np-card {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin: -0.35rem -0.5rem 0.65rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  text-decoration: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.np-card:hover,
+.np-card:focus-visible {
+  border-color: var(--border);
+  background: rgba(55, 212, 200, 0.05);
+  outline: none;
+}
+
+.np-art {
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  display: block;
+}
+
+.np-art--placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-dim);
+  background: var(--bg);
+  font-size: 1.25rem;
+}
+
+.np-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.np-track,
+.np-artist,
+.np-album {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.np-track  { color: #eef4f9;      font-size: 0.95rem; }
+.np-artist { color: var(--accent); font-size: 0.8rem; }
+.np-album  { color: var(--text-dim); font-size: 0.75rem; }
+
+/* equalizer bars */
+
+.np-eq {
+  margin-left: auto;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+
+.np-eq i {
+  width: 3px;
+  height: 14px;
+  background: var(--accent);
+  transform-origin: bottom;
+  animation: eq 1.1s ease-in-out infinite;
+}
+
+.np-eq i:nth-child(2) { animation-delay: 0.2s; }
+.np-eq i:nth-child(3) { animation-delay: 0.45s; }
+.np-eq i:nth-child(4) { animation-delay: 0.65s; }
+
+.np-eq--still i {
+  animation: none;
+  transform: scaleY(0.35);
+  opacity: 0.35;
+}
+
+@keyframes eq {
+  0%, 100% { transform: scaleY(0.25); }
+  50%      { transform: scaleY(1); }
+}
+
+/* status + progress line */
+
+.np-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  font-size: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.np-status { white-space: nowrap; }
+
+.np-status--playing { color: var(--accent); }
+.np-status--paused  { color: var(--amber); }
+.np-status--idle    { color: var(--text-dim); }
+.np-status--offline { color: var(--red); }
+
+.np-bar b,
+.np-bar i {
+  font-style: normal;
+  font-weight: normal;
+  letter-spacing: 1px;
+}
+
+.np-bar b { color: var(--accent); }
+.np-bar i { color: #223140; }
+
+.np-time {
+  color: var(--text-dim);
+  margin-left: auto;
+}
+
+.nowplaying__credit {
+  margin-top: 1rem;
+  font-size: 0.7rem;
+  color: var(--text-dim);
+}
+
+.nowplaying__credit-hash {
+  color: #223140;
+  margin-right: 0.3rem;
+}
+
+.nowplaying__credit a {
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(55, 212, 200, 0.35);
+  transition: border-color 0.15s ease;
+}
+
+.nowplaying__credit a:hover,
+.nowplaying__credit a:focus-visible {
+  border-bottom-color: var(--accent);
+  outline: none;
+}
+
+/* ---------- certifications ---------- */
+
+.certs__list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.certs__list li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  font-size: 0.95rem;
+  flex-wrap: wrap;
+}
+
+.cert__status {
+  font-size: 0.85rem;
+}
+
+.cert__status--done { color: var(--green); }
+.cert__status--wip  { color: var(--amber); }
+
+.cert__name {
+  color: var(--text);
+}
+
+/* little progress meter on the in-progress cert */
+.cert__bar {
+  font-size: 0.8rem;
+}
+
+.cert__bar b {
+  color: var(--amber);
+  font-weight: normal;
+  letter-spacing: 1px;
+}
+
+.cert__bar i {
+  color: #2b3b45;
+  font-style: normal;
+  letter-spacing: 1px;
+}
+
+.cert__tag {
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.1rem 0.55rem;
+  white-space: nowrap;
+}
+
+.cert__tag--wip {
+  color: var(--amber);
+  border-color: rgba(251, 191, 36, 0.35);
+}
+
+/* blinking block cursor */
+.cursor {
+  color: var(--accent);
+  font-size: 0.85rem;
+  animation: blink 1.1s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
+/* ---------- footer ---------- */
+
+.footer p {
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+
+/* ---------- small screens ---------- */
+
+@media (max-width: 480px) {
+  body {
+    padding-top: 2rem;
+  }
+
+  .terminal-body {
+    padding: 1.25rem 1.1rem 1.5rem;
+  }
+}
+
+/* ---------- reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .name,
+  .role {
+    animation: none;
+    opacity: 1;
+  }
+
+  .cursor,
+  .np-eq i {
+    animation: none;
+  }
+
+  .np-eq i {
+    transform: scaleY(0.6);
+  }
+
+  .links__list a {
+    transition: none;
+  }
+}
